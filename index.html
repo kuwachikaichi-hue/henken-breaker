@@ -1,0 +1,1902 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<title>REVERSE FALL / リバースフォール</title>
+<style>
+  :root{
+    --bg1:#eef6ff;
+    --bg2:#d9ecff;
+    --bg3:#cfefff;
+    --ground1:#7ad9c6;
+    --ground2:#50bca8;
+    --ground3:#2b8578;
+    --ui:#ffffff;
+    --ui2:#edf4f9;
+    --text:#17313d;
+    --sub:#48616d;
+    --warn:#f3b938;
+    --danger:#eb5757;
+    --fake:#8d62ff;
+    --safe:#3bb8a5;
+    --accent:#2f80ed;
+    --shadow:rgba(0,0,0,.14);
+    --panel:rgba(255,255,255,.74);
+    --glass:rgba(255,255,255,.42);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    overflow:hidden;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans JP",sans-serif;
+    color:var(--text);
+    touch-action:none;
+  }
+  #wrap{
+    width:100vw;
+    height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255,255,255,.85) 0 10%, transparent 11%),
+      radial-gradient(circle at 82% 22%, rgba(255,255,255,.7) 0 8%, transparent 9%),
+      linear-gradient(180deg,var(--bg1),var(--bg2) 50%, var(--bg3));
+  }
+  #gameFrame{
+    position:relative;
+    width:min(100vw, calc(100vh * 16 / 9));
+    aspect-ratio:16/9;
+    max-width:100vw;
+    max-height:100vh;
+    border-radius:18px;
+    overflow:hidden;
+    box-shadow:0 20px 60px rgba(0,0,0,.18);
+    background:linear-gradient(180deg,#f7fbff,#dbf0ff 55%, #c9ebdc 56%, #dff6ea 100%);
+  }
+  canvas{
+    display:block;
+    width:100%;
+    height:100%;
+    background:transparent;
+  }
+
+  .hud{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+  }
+  .panel{
+    position:absolute;
+    background:var(--panel);
+    backdrop-filter:blur(8px);
+    border:1px solid rgba(255,255,255,.6);
+    box-shadow:0 8px 20px var(--shadow);
+    border-radius:14px;
+    padding:10px 12px;
+    color:var(--text);
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  #topLeft{left:12px;top:12px;min-width:210px}
+  #topRight{right:12px;top:12px;min-width:220px;text-align:right}
+  #centerNotice{
+    position:absolute;
+    left:50%;
+    top:10%;
+    transform:translateX(-50%);
+    min-width:260px;
+    text-align:center;
+    font-weight:900;
+    padding:12px 20px;
+    border-radius:16px;
+    background:rgba(255,255,255,.88);
+    color:var(--text);
+    border:2px solid rgba(255,255,255,.9);
+    box-shadow:0 12px 30px rgba(0,0,0,.14);
+    opacity:0;
+    transition:opacity .18s ease, transform .18s ease;
+    pointer-events:none;
+  }
+  #centerNotice.show{
+    opacity:1;
+    transform:translateX(-50%) translateY(0);
+  }
+  #centerNotice.warn{color:#7a5400;border-color:#f3d279;background:#fff8e8}
+  #centerNotice.danger{color:#7a1c1c;border-color:#ef9a9a;background:#fff1f1}
+  #centerNotice.fake{color:#5632b1;border-color:#c9b8ff;background:#f7f2ff}
+  #centerNotice.safe{color:#13685b;border-color:#97e4d9;background:#effffb}
+
+  #bottomLeft{
+    position:absolute;
+    left:12px;
+    bottom:12px;
+    width:200px;
+    height:200px;
+    pointer-events:auto;
+  }
+  #bottomRight{
+    position:absolute;
+    right:12px;
+    bottom:12px;
+    display:grid;
+    grid-template-columns:repeat(2,84px);
+    grid-auto-rows:84px;
+    gap:10px;
+    pointer-events:auto;
+  }
+  .btn{
+    border:none;
+    border-radius:22px;
+    background:var(--glass);
+    border:1px solid rgba(255,255,255,.8);
+    box-shadow:0 8px 18px rgba(0,0,0,.12);
+    color:var(--text);
+    font-weight:900;
+    font-size:15px;
+    backdrop-filter:blur(8px);
+  }
+  .btn:active{transform:scale(.97)}
+  .btn.dim{opacity:.4}
+  .btn.warn{background:#fff4d8}
+  .btn.danger{background:#ffe6e6}
+  .btn.accent{background:#e5f0ff}
+  .tiny{
+    font-size:12px;
+    color:var(--sub);
+    font-weight:700;
+  }
+  .line{
+    display:flex;
+    justify-content:space-between;
+    gap:12px;
+    margin:2px 0;
+    white-space:nowrap;
+  }
+  .barWrap{
+    width:110px;
+    height:10px;
+    background:#d5e2e8;
+    border-radius:99px;
+    overflow:hidden;
+    display:inline-block;
+    vertical-align:middle;
+    margin-left:8px;
+  }
+  .bar{
+    height:100%;
+    width:50%;
+    background:linear-gradient(90deg,#45c4ae,#2f80ed);
+  }
+  #overlay{
+    position:absolute;
+    inset:0;
+    background:rgba(255,255,255,.56);
+    backdrop-filter:blur(8px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    padding:24px;
+  }
+  #card{
+    width:min(720px,92%);
+    background:rgba(255,255,255,.92);
+    border:1px solid rgba(255,255,255,.9);
+    box-shadow:0 20px 50px rgba(0,0,0,.15);
+    border-radius:24px;
+    padding:24px;
+  }
+  h1{
+    margin:0 0 8px;
+    font-size:34px;
+    line-height:1.05;
+  }
+  h2{
+    margin:8px 0 12px;
+    font-size:18px;
+    color:var(--sub);
+  }
+  p{
+    margin:8px 0;
+    line-height:1.55;
+  }
+  .startRow{
+    display:flex;
+    justify-content:center;
+    gap:12px;
+    flex-wrap:wrap;
+    margin-top:18px;
+  }
+  .bigBtn{
+    border:none;
+    border-radius:18px;
+    padding:14px 20px;
+    font-size:18px;
+    font-weight:900;
+    background:#eaf4ff;
+    color:#174a83;
+    box-shadow:0 8px 18px rgba(0,0,0,.12);
+  }
+  .bigBtn.primary{
+    background:linear-gradient(180deg,#58a6ff,#2f80ed);
+    color:#fff;
+  }
+  #rotateHint{
+    position:absolute;
+    inset:0;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    text-align:center;
+    background:rgba(255,255,255,.96);
+    color:var(--text);
+    font-weight:900;
+    z-index:30;
+    padding:24px;
+  }
+  #deathText{
+    position:absolute;
+    left:50%;
+    top:56%;
+    transform:translate(-50%,-50%);
+    font-size:28px;
+    font-weight:900;
+    color:var(--danger);
+    text-shadow:0 2px 0 rgba(255,255,255,.7);
+    opacity:0;
+    transition:opacity .2s ease;
+    pointer-events:none;
+  }
+  #deathText.show{opacity:1}
+  #virtualStick{
+    width:100%;
+    height:100%;
+  }
+  .footerInfo{
+    margin-top:14px;
+    font-size:13px;
+    color:var(--sub);
+  }
+
+  @media (max-width: 900px){
+    #bottomLeft{width:170px;height:170px}
+    #bottomRight{grid-template-columns:repeat(2,72px);grid-auto-rows:72px}
+    .btn{font-size:13px;border-radius:18px}
+  }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <div id="gameFrame">
+    <canvas id="game" width="1280" height="720"></canvas>
+
+    <div class="hud">
+      <div id="topLeft" class="panel">
+        <div class="line"><span>STAGE</span><span id="uiStage">1 / 12</span></div>
+        <div class="line"><span>LIFE</span><span id="uiLife">3</span></div>
+        <div class="line">
+          <span>HP</span>
+          <span><span id="uiHpText">100</span><span class="barWrap"><span id="uiHp" class="bar"></span></span></span>
+        </div>
+      </div>
+
+      <div id="topRight" class="panel">
+        <div class="line"><span>WARNING</span><span id="uiWarn">NONE</span></div>
+        <div class="line"><span>TIMER</span><span id="uiTimer">60.0</span></div>
+        <div class="line"><span>STATE</span><span id="uiState">NORMAL</span></div>
+      </div>
+
+      <div id="centerNotice">NO JUMP</div>
+
+      <div id="bottomLeft">
+        <canvas id="virtualStick" width="200" height="200"></canvas>
+      </div>
+
+      <div id="bottomRight">
+        <button id="btnAttack" class="btn accent">ATTACK</button>
+        <button id="btnDash" class="btn">DASH</button>
+        <button id="btnHeal" class="btn warn">HEAL</button>
+        <button id="btnSpecial" class="btn danger">SPECIAL</button>
+        <button id="btnMenu" class="btn">MENU</button>
+        <button id="btnRetry" class="btn">RETRY</button>
+      </div>
+
+      <div id="deathText">TOO LATE</div>
+    </div>
+
+    <div id="overlay">
+      <div id="card">
+        <h1>REVERSE FALL</h1>
+        <h2>見た目は丁寧、実態は理不尽。</h2>
+        <p>
+          ジャンプボタンはありません。<br>
+          でも、どうにかして跳ぶ方法はあります。
+        </p>
+        <p>
+          **操作**: 左下スティックで移動 / 右下で攻撃・ダッシュ・回復・特殊。<br>
+          **重要**: 各ステージの「ウソ」と「本当」を見抜いてください。
+        </p>
+        <div class="startRow">
+          <button id="startBtn" class="bigBtn primary">ゲーム開始</button>
+          <button id="stageBtn" class="bigBtn">Stage Select</button>
+        </div>
+        <p class="footerInfo">
+          モバイル横画面推奨 / ライトモード / 1ファイル構成 / 音あり
+        </p>
+      </div>
+    </div>
+
+    <div id="rotateHint">横画面で遊ぶ想定です。端末を横向きにしてください。</div>
+  </div>
+</div>
+
+<script>
+(() => {
+  "use strict";
+
+  // =========================================================
+  // Utility
+  // =========================================================
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const rand = (a, b) => Math.random() * (b - a) + a;
+  const irand = (a, b) => Math.floor(rand(a, b + 1));
+  const now = () => performance.now() / 1000;
+
+  // =========================================================
+  // DOM
+  // =========================================================
+  const canvas = document.getElementById("game");
+  const ctx = canvas.getContext("2d");
+  const stickCanvas = document.getElementById("virtualStick");
+  const sctx = stickCanvas.getContext("2d");
+
+  const uiStage = document.getElementById("uiStage");
+  const uiLife = document.getElementById("uiLife");
+  const uiHp = document.getElementById("uiHp");
+  const uiHpText = document.getElementById("uiHpText");
+  const uiWarn = document.getElementById("uiWarn");
+  const uiTimer = document.getElementById("uiTimer");
+  const uiState = document.getElementById("uiState");
+  const centerNotice = document.getElementById("centerNotice");
+  const overlay = document.getElementById("overlay");
+  const rotateHint = document.getElementById("rotateHint");
+  const deathText = document.getElementById("deathText");
+
+  const btnAttack = document.getElementById("btnAttack");
+  const btnDash = document.getElementById("btnDash");
+  const btnHeal = document.getElementById("btnHeal");
+  const btnSpecial = document.getElementById("btnSpecial");
+  const btnMenu = document.getElementById("btnMenu");
+  const btnRetry = document.getElementById("btnRetry");
+  const startBtn = document.getElementById("startBtn");
+  const stageBtn = document.getElementById("stageBtn");
+
+  // =========================================================
+  // Audio
+  // =========================================================
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+  }
+  function beep(type="sine", freq=440, dur=0.08, vol=0.03, slide=0) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const o = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.linearRampToValueAtTime(freq + slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+  const SE = {
+    step(){ beep("triangle", 220, .03, .01, 15); },
+    hit(){ beep("square", 160, .1, .04, -40); },
+    attack(){ beep("sawtooth", 460, .06, .025, -80); },
+    heal(){ beep("sine", 620, .18, .03, 120); },
+    dash(){ beep("triangle", 280, .07, .025, 150); },
+    warn(){ beep("square", 760, .08, .03, -120); },
+    fake(){ beep("triangle", 330, .12, .03, -110); },
+    clear(){ beep("sine", 520, .1, .03, 80); setTimeout(()=>beep("sine", 780, .15, .03, 120), 90); },
+    dead(){ beep("sawtooth", 210, .22, .04, -120); },
+    special(){ beep("triangle", 510, .12, .03, 220); },
+    switch(){ beep("square", 530, .06, .02, 50); },
+  };
+
+  // =========================================================
+  // Input
+  // =========================================================
+  const input = {
+    moveX: 0,
+    moveY: 0,
+    dash: false,
+    attack: false,
+    heal: false,
+    special: false,
+    any: false,
+    menu: false,
+    retry: false
+  };
+
+  let stick = {
+    active:false,
+    pointerId:null,
+    baseX:100,
+    baseY:100,
+    knobX:100,
+    knobY:100,
+    radius:64,
+    dead:12
+  };
+
+  function drawStick(){
+    sctx.clearRect(0,0,stickCanvas.width,stickCanvas.height);
+    sctx.globalAlpha = 0.22;
+    sctx.fillStyle = "#7db7d7";
+    sctx.beginPath();
+    sctx.arc(stick.baseX, stick.baseY, 70, 0, Math.PI*2);
+    sctx.fill();
+
+    sctx.globalAlpha = 0.32;
+    sctx.strokeStyle = "#2f80ed";
+    sctx.lineWidth = 4;
+    sctx.beginPath();
+    sctx.arc(stick.baseX, stick.baseY, 70, 0, Math.PI*2);
+    sctx.stroke();
+
+    sctx.globalAlpha = 0.85;
+    const grd = sctx.createRadialGradient(stick.knobX-8, stick.knobY-10, 8, stick.knobX, stick.knobY, 34);
+    grd.addColorStop(0, "#ffffff");
+    grd.addColorStop(1, "#8fc7ff");
+    sctx.fillStyle = grd;
+    sctx.beginPath();
+    sctx.arc(stick.knobX, stick.knobY, 34, 0, Math.PI*2);
+    sctx.fill();
+
+    sctx.globalAlpha = 1;
+  }
+
+  function stickPosFromEvent(e){
+    const rect = stickCanvas.getBoundingClientRect();
+    const clientX = e.clientX ?? (e.touches && e.touches[0]?.clientX) ?? 0;
+    const clientY = e.clientY ?? (e.touches && e.touches[0]?.clientY) ?? 0;
+    return {
+      x: (clientX - rect.left) * (stickCanvas.width / rect.width),
+      y: (clientY - rect.top) * (stickCanvas.height / rect.height),
+    };
+  }
+
+  function updateStickWithPos(x,y){
+    let dx = x - stick.baseX;
+    let dy = y - stick.baseY;
+    const d = Math.hypot(dx, dy);
+    if (d > stick.radius){
+      dx = dx / d * stick.radius;
+      dy = dy / d * stick.radius;
+    }
+    stick.knobX = stick.baseX + dx;
+    stick.knobY = stick.baseY + dy;
+
+    const nd = Math.hypot(dx, dy);
+    if (nd < stick.dead){
+      input.moveX = 0;
+      input.moveY = 0;
+    } else {
+      input.moveX = dx / stick.radius;
+      input.moveY = dy / stick.radius;
+    }
+  }
+
+  function resetStick(){
+    stick.active = false;
+    stick.knobX = stick.baseX;
+    stick.knobY = stick.baseY;
+    input.moveX = 0;
+    input.moveY = 0;
+  }
+
+  stickCanvas.addEventListener("pointerdown", e => {
+    ensureAudio();
+    stick.active = true;
+    stick.pointerId = e.pointerId;
+    stickCanvas.setPointerCapture(e.pointerId);
+    const p = stickPosFromEvent(e);
+    updateStickWithPos(p.x, p.y);
+  });
+  stickCanvas.addEventListener("pointermove", e => {
+    if (!stick.active || e.pointerId !== stick.pointerId) return;
+    const p = stickPosFromEvent(e);
+    updateStickWithPos(p.x, p.y);
+  });
+  stickCanvas.addEventListener("pointerup", e => {
+    if (e.pointerId !== stick.pointerId) return;
+    resetStick();
+  });
+  stickCanvas.addEventListener("pointercancel", resetStick);
+
+  function pulseButtonState(button, name){
+    const down = () => { ensureAudio(); input[name] = true; input.any = true; };
+    const up = () => { input[name] = false; };
+    button.addEventListener("pointerdown", down);
+    button.addEventListener("pointerup", up);
+    button.addEventListener("pointercancel", up);
+    button.addEventListener("pointerleave", up);
+  }
+  pulseButtonState(btnAttack, "attack");
+  pulseButtonState(btnDash, "dash");
+  pulseButtonState(btnHeal, "heal");
+  pulseButtonState(btnSpecial, "special");
+  pulseButtonState(btnMenu, "menu");
+  pulseButtonState(btnRetry, "retry");
+
+  window.addEventListener("keydown", e => {
+    ensureAudio();
+    if (e.key === "ArrowLeft" || e.key === "a") input.moveX = -1;
+    if (e.key === "ArrowRight" || e.key === "d") input.moveX = 1;
+    if (e.key === "ArrowUp" || e.key === "w") input.moveY = -1;
+    if (e.key === "ArrowDown" || e.key === "s") input.moveY = 1;
+    if (e.key === "Shift") input.dash = true;
+    if (e.key === "j") input.attack = true;
+    if (e.key === "k") input.heal = true;
+    if (e.key === "l") input.special = true;
+    if (e.key === "r") input.retry = true;
+    input.any = true;
+  });
+  window.addEventListener("keyup", e => {
+    if (["ArrowLeft","a","ArrowRight","d"].includes(e.key)) input.moveX = 0;
+    if (["ArrowUp","w","ArrowDown","s"].includes(e.key)) input.moveY = 0;
+    if (e.key === "Shift") input.dash = false;
+    if (e.key === "j") input.attack = false;
+    if (e.key === "k") input.heal = false;
+    if (e.key === "l") input.special = false;
+    if (e.key === "r") input.retry = false;
+  });
+
+  startBtn.addEventListener("click", () => {
+    ensureAudio();
+    overlay.style.display = "none";
+    game.start(1);
+  });
+
+  stageBtn.addEventListener("click", () => {
+    ensureAudio();
+    const s = prompt("開始ステージを1-12で入力", "1");
+    const n = clamp(parseInt(s || "1",10) || 1, 1, 12);
+    overlay.style.display = "none";
+    game.start(n);
+  });
+
+  btnMenu.addEventListener("click", () => {
+    overlay.style.display = "flex";
+  });
+
+  btnRetry.addEventListener("click", () => {
+    if (game.running) game.resetStage();
+  });
+
+  // =========================================================
+  // Stage data
+  // =========================================================
+  const STAGE_TEXT = [
+    null,
+    {
+      name:"今ではない",
+      warning:"NO JUMP",
+      state:"LEARN",
+      clearX:2780,
+      time:60,
+      bgTone:0,
+      specialType:"ledgePop",
+      deathHints:[
+        "今ではない",
+        "見えた操作は罠",
+        "止まると遅い"
+      ],
+      gimmicks:[
+        "jumpFreeze","reverseSlide","suicideEnemy","healTimer"
+      ]
+    },
+    {
+      name:"安全地帯が罠",
+      warning:"MOVE NOW",
+      state:"SHIFT",
+      clearX:2900,
+      time:70,
+      bgTone:0,
+      specialType:"wallKickBurst",
+      deathHints:[
+        "止まらない方が安全",
+        "見える床を疑え",
+        "警告灯のあとで変わる"
+      ],
+      gimmicks:["wallClimbTrap","flipPlatform","fakeSafeStart","edgeReal"]
+    },
+    {
+      name:"矢印は全部ウソ",
+      warning:"FALSE ROUTE",
+      state:"FAKE",
+      clearX:3000,
+      time:75,
+      bgTone:1,
+      specialType:"wireHop",
+      deathHints:[
+        "早さではなく観察",
+        "一体倒したあとに来る",
+        "矢印より傷と音"
+      ],
+      gimmicks:["shadowLag","enemyInvisible","healShiftEnemy","falseArrows"]
+    },
+    {
+      name:"反転の先は運任せ",
+      warning:"SHIFT GRAVITY",
+      state:"UNSTABLE",
+      clearX:3120,
+      time:80,
+      bgTone:1,
+      specialType:"gravityFlip",
+      deathHints:[
+        "床を信じるな",
+        "三回目だけ遅い",
+        "落ちながら当たらない"
+      ],
+      gimmicks:["randGravity","airNoAttack","fragileSafe","inputDelay3"]
+    },
+    {
+      name:"着地先が少しズレる",
+      warning:"OFFSET",
+      state:"NOISY",
+      clearX:3200,
+      time:82,
+      bgTone:1,
+      specialType:"wireHop",
+      deathHints:[
+        "一歩手前を狙う",
+        "音が鳴る方だけ本物",
+        "地図は先を見ている"
+      ],
+      gimmicks:["wireOffset","underAttack","fakeSwitch","mapOffset"]
+    },
+    {
+      name:"カメラを信用しない",
+      warning:"REVERSE VIEW",
+      state:"BROKEN",
+      clearX:3300,
+      time:84,
+      bgTone:1,
+      specialType:"wallKickBurst",
+      deathHints:[
+        "足元を見ろ",
+        "速いほど危ない",
+        "扉の前で止まるな"
+      ],
+      gimmicks:["cameraReverse","wallFlip","hpSpeed","doorFade"]
+    },
+    {
+      name:"止まると死ぬ",
+      warning:"KEEP INPUT",
+      state:"COLD",
+      clearX:3400,
+      time:90,
+      bgTone:2,
+      specialType:"ledgePop",
+      deathHints:[
+        "影は床ではない",
+        "攻撃で足場が消える",
+        "止まった瞬間が危険"
+      ],
+      gimmicks:["enemyMimic","shadowFall","attackDeleteTile","idleDamage"]
+    },
+    {
+      name:"ゴールが入れ替わる",
+      warning:"FALSE GOAL",
+      state:"COLDER",
+      clearX:3500,
+      time:92,
+      bgTone:2,
+      specialType:"gravityFlip",
+      deathHints:[
+        "拾うほど逆になる",
+        "地形を信じろ",
+        "逃げるほど増える"
+      ],
+      gimmicks:["itemReverse","goalSwap","avoidSpawn","healFloorTeeth"]
+    },
+    {
+      name:"左右の因果が逆",
+      warning:"OPPOSITE SIDE",
+      state:"SILENT",
+      clearX:3600,
+      time:95,
+      bgTone:2,
+      specialType:"wireHop",
+      deathHints:[
+        "反対側を覚えろ",
+        "空中でしか通れない",
+        "説明はもう出ない"
+      ],
+      gimmicks:["leftOpenRight","rightCloseLeft","airOnly","noRepeatText"]
+    },
+    {
+      name:"安全地帯が2pxずれる",
+      warning:"MICRO SHIFT",
+      state:"FINAL",
+      clearX:3720,
+      time:100,
+      bgTone:3,
+      specialType:"ledgePop",
+      deathHints:[
+        "相対位置で覚えろ",
+        "HPバーが本体",
+        "成功ルートは壊れる"
+      ],
+      gimmicks:["safeShift2","hpBarBoss","switchReverse","routeBreak"]
+    },
+    {
+      name:"正解に見える順ほど危険",
+      warning:"WRONG FIRST",
+      state:"TWIST",
+      clearX:3880,
+      time:104,
+      bgTone:3,
+      specialType:"gravityFlip",
+      deathHints:[
+        "きれいな道は罠",
+        "攻撃で進み移動で戻る",
+        "失敗後だけ見える"
+      ],
+      gimmicks:["prettyDanger","fakeBossHeal","controlSwap","failShowsGoal"]
+    },
+    {
+      name:"最後だけ逆張りしない",
+      warning:"ALL ACTIVE",
+      state:"END",
+      clearX:4080,
+      time:110,
+      bgTone:3,
+      specialType:"all",
+      deathHints:[
+        "全部を追うな",
+        "層を見失うな",
+        "最後だけ素直に進め"
+      ],
+      gimmicks:["all","layerFloor","roleSwap","finalTruth"]
+    }
+  ];
+
+  // =========================================================
+  // World generation
+  // =========================================================
+  function makeStage(stageNum){
+    const meta = STAGE_TEXT[stageNum];
+    const world = {
+      w: meta.clearX + 420,
+      h: 720,
+      groundY: 610,
+      platforms: [],
+      hazards: [],
+      enemies: [],
+      pickups: [],
+      switches: [],
+      signs: [],
+      layers: [],
+      goal: {x: meta.clearX, y: 520, w: 70, h: 90},
+      bgTone: meta.bgTone,
+      wind: 0,
+      cameraReverseZone: null,
+      eventZones: [],
+      meta
+    };
+
+    // Base ground
+    world.platforms.push({x:0,y:610,w:world.w,h:110,type:"ground",solid:true,color:"safe"});
+
+    // Universal shape logic:
+    // - Low blocks that can be passed under
+    // - Mid blocks reachable with special jump methods
+    // - No ordinary jump button
+    // Heights chosen intentionally
+    let x = 220;
+    let step = 0;
+    while (x < meta.clearX - 260){
+      const mode = step % 4;
+      if (mode === 0){
+        world.platforms.push({x,y:530,w:150,h:28,type:"plat",solid:true,color:"safe"});
+      } else if (mode === 1){
+        world.platforms.push({x,y:470,w:120,h:28,type:"plat",solid:true,color:"safe"});
+      } else if (mode === 2){
+        // tunnel block: pass below
+        world.platforms.push({x,y:410,w:100,h:30,type:"ceiling",solid:true,color:"normal"});
+      } else {
+        world.platforms.push({x,y:350,w:110,h:28,type:"plat",solid:true,color:"safe"});
+      }
+      x += irand(180, 260);
+      step++;
+    }
+
+    // Stage-specific design
+    switch(stageNum){
+      case 1:
+        addStage1(world); break;
+      case 2:
+        addStage2(world); break;
+      case 3:
+        addStage3(world); break;
+      case 4:
+        addStage4(world); break;
+      case 5:
+        addStage5(world); break;
+      case 6:
+        addStage6(world); break;
+      case 7:
+        addStage7(world); break;
+      case 8:
+        addStage8(world); break;
+      case 9:
+        addStage9(world); break;
+      case 10:
+        addStage10(world); break;
+      case 11:
+        addStage11(world); break;
+      case 12:
+        addStage12(world); break;
+    }
+
+    return world;
+  }
+
+  function addBasicEnemy(world,x,y,type="walker"){
+    world.enemies.push({
+      x,y,w:32,h:32,vx:-40,vy:0,type,dead:false,t:0,hp:1,
+      alpha:1, mimic:false, explode:false, visible:true
+    });
+  }
+  function addSpike(world,x,y,w=48,h=24,color="danger"){
+    world.hazards.push({x,y,w,h,type:"spike",color});
+  }
+  function addFake(world,x,y,w,h){
+    world.hazards.push({x,y,w,h,type:"fake",color:"fake"});
+  }
+  function addPickup(world,x,y,kind="heal"){
+    world.pickups.push({x,y,w:24,h:24,kind,taken:false,t:0});
+  }
+
+  function addStage1(world){
+    world.signs.push({x:140,y:560,text:"NO JUMP",kind:"warn"});
+    world.eventZones.push({x:160,w:120,type:"jumpFreezeTeach"});
+    world.eventZones.push({x:520,w:260,type:"reverseSlide"});
+    world.eventZones.push({x:980,w:180,type:"suicideEnemyZone"});
+    world.eventZones.push({x:1380,w:220,type:"healTimerZone"});
+
+    world.platforms.push({x:300,y:560,w:150,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:700,y:540,w:180,h:24,type:"slipReverse",solid:true,color:"normal"});
+    world.platforms.push({x:1220,y:500,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1500,y:430,w:110,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1740,y:350,w:110,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:2020,y:470,w:140,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:2260,y:390,w:120,h:24,type:"plat",solid:true,color:"safe"});
+
+    addBasicEnemy(world,1040,578,"bomb");
+    addPickup(world,1460,578,"heal");
+    addSpike(world,820,586,80,24);
+    addSpike(world,1840,586,120,24);
+  }
+
+  function addStage2(world){
+    world.eventZones.push({x:80,w:130,type:"fakeSafeStart"});
+    world.eventZones.push({x:760,w:320,type:"flipPlatforms"});
+    world.eventZones.push({x:1460,w:220,type:"wallClimbTrap"});
+    world.eventZones.push({x:2140,w:260,type:"edgeReal"});
+
+    world.platforms.push({x:140,y:590,w:110,h:20,type:"fakeSafe",solid:true,color:"safe"});
+    world.platforms.push({x:520,y:520,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:860,y:470,w:100,h:24,type:"flip",solid:true,color:"safe"});
+    world.platforms.push({x:1080,y:420,w:100,h:24,type:"flip",solid:true,color:"safe"});
+    world.platforms.push({x:1560,y:520,w:40,h:110,type:"wall",solid:true,color:"normal"});
+    world.platforms.push({x:1840,y:360,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:2360,y:300,w:120,h:24,type:"realEdge",solid:true,color:"safe"});
+
+    addSpike(world,240,586,60,24);
+    addSpike(world,950,586,120,24);
+    addSpike(world,1990,586,120,24);
+  }
+
+  function addStage3(world){
+    world.eventZones.push({x:420,w:250,type:"shadowLag"});
+    world.eventZones.push({x:950,w:280,type:"enemyInvisible"});
+    world.eventZones.push({x:1460,w:260,type:"healShiftEnemy"});
+    world.eventZones.push({x:2120,w:350,type:"falseArrows"});
+
+    world.platforms.push({x:540,y:520,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:820,y:440,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:980,y:350,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1680,y:500,w:140,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:2180,y:560,w:130,h:24,type:"arrowFake",solid:true,color:"fake"});
+    world.platforms.push({x:2470,y:470,w:120,h:24,type:"hiddenReal",solid:true,color:"safe"});
+
+    addBasicEnemy(world,1040,578,"walker");
+    addBasicEnemy(world,1100,578,"walker");
+    addBasicEnemy(world,1760,578,"walker");
+    addPickup(world,1540,578,"heal");
+    addSpike(world,1220,586,100,24);
+    addSpike(world,2320,586,120,24);
+  }
+
+  function addStage4(world){
+    world.eventZones.push({x:380,w:260,type:"randGravity"});
+    world.eventZones.push({x:1000,w:320,type:"airNoAttack"});
+    world.eventZones.push({x:1540,w:260,type:"fragileSafe"});
+    world.eventZones.push({x:2220,w:220,type:"inputDelay3"});
+    world.platforms.push({x:460,y:520,w:100,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:720,y:410,w:100,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1080,y:320,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1640,y:520,w:180,h:24,type:"fragile",solid:true,color:"safe"});
+    world.platforms.push({x:2460,y:410,w:110,h:24,type:"plat",solid:true,color:"safe"});
+    addBasicEnemy(world,1180,288,"walker");
+    addBasicEnemy(world,2540,378,"walker");
+    addSpike(world,850,586,140,24);
+    addSpike(world,1350,586,140,24);
+    addSpike(world,1900,586,140,24);
+  }
+
+  function addStage5(world){
+    world.eventZones.push({x:440,w:260,type:"wireOffset"});
+    world.eventZones.push({x:1050,w:280,type:"underAttack"});
+    world.eventZones.push({x:1630,w:260,type:"fakeSwitch"});
+    world.eventZones.push({x:2260,w:250,type:"mapOffset"});
+    world.platforms.push({x:520,y:500,w:110,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:760,y:360,w:110,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1120,y:500,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1700,y:520,w:80,h:24,type:"switchFake",solid:true,color:"fake"});
+    world.platforms.push({x:1820,y:520,w:80,h:24,type:"switchReal",solid:true,color:"safe"});
+    world.platforms.push({x:2380,y:430,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    addBasicEnemy(world,1200,578,"underShot");
+    addSpike(world,930,586,100,24);
+    addSpike(world,1960,586,140,24);
+  }
+
+  function addStage6(world){
+    world.eventZones.push({x:380,w:300,type:"cameraReverse"});
+    world.eventZones.push({x:940,w:280,type:"wallFlip"});
+    world.eventZones.push({x:1540,w:300,type:"hpSpeed"});
+    world.eventZones.push({x:2280,w:260,type:"doorFade"});
+
+    world.cameraReverseZone = {x:380,w:300};
+
+    world.platforms.push({x:540,y:530,w:130,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:990,y:490,w:40,h:120,type:"flipWall",solid:true,color:"normal"});
+    world.platforms.push({x:1740,y:450,w:110,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:2360,y:500,w:120,h:24,type:"doorGhost",solid:true,color:"safe"});
+    addBasicEnemy(world,640,498,"walker");
+    addBasicEnemy(world,1830,418,"walker");
+    addSpike(world,1240,586,120,24);
+    addSpike(world,2520,586,120,24);
+  }
+
+  function addStage7(world){
+    world.eventZones.push({x:400,w:250,type:"enemyMimic"});
+    world.eventZones.push({x:980,w:280,type:"shadowFall"});
+    world.eventZones.push({x:1600,w:260,type:"attackDeleteTile"});
+    world.eventZones.push({x:2280,w:280,type:"idleDamage"});
+
+    world.platforms.push({x:500,y:520,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1040,y:470,w:120,h:24,type:"shadowBad",solid:true,color:"safe"});
+    world.platforms.push({x:1700,y:420,w:120,h:24,type:"breakOnAttack",solid:true,color:"safe"});
+    world.platforms.push({x:1900,y:340,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    addBasicEnemy(world,560,488,"mimic");
+    addBasicEnemy(world,1780,388,"walker");
+    addSpike(world,1300,586,120,24);
+    addSpike(world,2080,586,120,24);
+  }
+
+  function addStage8(world){
+    world.eventZones.push({x:350,w:240,type:"itemReverse"});
+    world.eventZones.push({x:1120,w:280,type:"goalSwap"});
+    world.eventZones.push({x:1760,w:260,type:"avoidSpawn"});
+    world.eventZones.push({x:2440,w:240,type:"healFloorTeeth"});
+
+    world.platforms.push({x:480,y:530,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:820,y:430,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    world.platforms.push({x:1240,y:350,w:120,h:24,type:"goalFakePlatform",solid:true,color:"safe"});
+    world.platforms.push({x:2500,y:530,w:140,h:24,type:"healFloor",solid:true,color:"safe"});
+    addPickup(world,540,498,"heal");
+    addPickup(world,880,398,"heal");
+    addBasicEnemy(world,1880,578,"walker");
+    addSpike(world,1450,586,120,24);
+  }
+
+  function addStage9(world){
+    world.eventZones.push({x:420,w:260,type:"leftOpenRight"});
+    world.eventZones.push({x:1040,w:280,type:"rightCloseLeft"});
+    world.eventZones.push({x:1740,w:260,type:"airOnly"});
+    world.eventZones.push({x:2440,w:250,type:"noRepeatText"});
+
+    world.platforms.push({x:560,y:540,w:120,h:24,type:"doorControlA",solid:true,color:"safe"});
+    world.platforms.push({x:1180,y:460,w:120,h:24,type:"doorControlB",solid:true,color:"safe"});
+    world.platforms.push({x:1800,y:390,w:120,h:24,type:"airOnlyPlat",solid:true,color:"safe"});
+    world.platforms.push({x:2100,y:320,w:120,h:24,type:"plat",solid:true,color:"safe"});
+    addSpike(world,900,586,140,24);
+    addSpike(world,2300,586,120,24);
+  }
+
+  function addStage10(world){
+    world.eventZones.push({x:360,w:260,type:"safeShift2"});
+    world.eventZones.push({x:1120,w:340,type:"hpBarBoss"});
+    world.eventZones.push({x:1900,w:300,type:"switchReverse"});
+    world.eventZones.push({x:2700,w:260,type:"routeBreak"});
+
+    world.platforms.push({x:480,y:530,w:120,h:24,type:"microSafe",solid:true,color:"safe"});
+    world.platforms.push({x:1180,y:520,w:180,h:24,type:"bossArena",solid:true,color:"safe"});
+    world.platforms.push({x:2000,y:480,w:80,h:24,type:"switchOrder1",solid:true,color:"safe"});
+    world.platforms.push({x:2120,y:420,w:80,h:24,type:"switchOrder2",solid:true,color:"safe"});
+    world.platforms.push({x:2240,y:360,w:80,h:24,type:"switchOrder3",solid:true,color:"safe"});
+    addBasicEnemy(world,1280,488,"hpBarBoss");
+    addSpike(world,1560,586,120,24);
+    addSpike(world,2440,586,140,24);
+  }
+
+  function addStage11(world){
+    world.eventZones.push({x:420,w:280,type:"prettyDanger"});
+    world.eventZones.push({x:1120,w:280,type:"fakeBossHeal"});
+    world.eventZones.push({x:1820,w:320,type:"controlSwap"});
+    world.eventZones.push({x:2720,w:280,type:"failShowsGoal"});
+
+    world.platforms.push({x:520,y:490,w:170,h:24,type:"prettyTrap",solid:true,color:"safe"});
+    world.platforms.push({x:1220,y:410,w:160,h:24,type:"healBossRoom",solid:true,color:"safe"});
+    world.platforms.push({x:1940,y:320,w:120,h:24,type:"controlZonePlat",solid:true,color:"safe"});
+    world.platforms.push({x:2820,y:250,w:120,h:24,type:"hiddenGoalInfo",solid:true,color:"safe"});
+    addPickup(world,1290,378,"heal");
+    addSpike(world,820,586,140,24);
+    addSpike(world,2300,586,160,24);
+  }
+
+  function addStage12(world){
+    world.eventZones.push({x:180,w:world.w-380,type:"all"});
+    world.platforms.push({x:520,y:520,w:120,h:24,type:"layer0",solid:true,color:"safe",layer:0});
+    world.platforms.push({x:900,y:430,w:120,h:24,type:"layer1",solid:true,color:"fake",layer:1});
+    world.platforms.push({x:1260,y:340,w:120,h:24,type:"layer2",solid:true,color:"danger",layer:2});
+    world.platforms.push({x:1640,y:500,w:120,h:24,type:"roleSwapPlat",solid:true,color:"safe"});
+    world.platforms.push({x:2000,y:390,w:120,h:24,type:"roleSwapText",solid:true,color:"safe"});
+    world.platforms.push({x:2460,y:300,w:120,h:24,type:"finalTruth",solid:true,color:"safe"});
+    world.platforms.push({x:2820,y:430,w:120,h:24,type:"finalTruth",solid:true,color:"safe"});
+    world.platforms.push({x:3240,y:520,w:120,h:24,type:"finalTruth",solid:true,color:"safe"});
+
+    addBasicEnemy(world,1700,468,"walker");
+    addBasicEnemy(world,2060,358,"walker");
+    addBasicEnemy(world,2900,398,"walker");
+
+    addSpike(world,760,586,120,24);
+    addSpike(world,1440,586,120,24);
+    addSpike(world,2200,586,140,24);
+  }
+
+  // =========================================================
+  // Game state
+  // =========================================================
+  const game = {
+    running:false,
+    stageNum:1,
+    world:null,
+    camX:0,
+    t:0,
+    dt:0,
+    last:0,
+    particles:[],
+    floatTexts:[],
+    flashes:[],
+    retryCount:0,
+    delayInputCounter:0,
+    repeatHintShown:{},
+    globalFlags:{},
+    start(stageNum=1){
+      this.stageNum = stageNum;
+      this.retryCount = 0;
+      this.globalFlags = {};
+      this.loadStage(stageNum);
+      this.running = true;
+      this.last = performance.now();
+      requestAnimationFrame(loop);
+    },
+    loadStage(stageNum){
+      this.stageNum = stageNum;
+      this.world = makeStage(stageNum);
+      this.camX = 0;
+      this.t = 0;
+      this.delayInputCounter = 0;
+      this.player = makePlayer(80, 560);
+      this.notice(this.world.meta.warning, stageNum <= 3 ? "warn" : "fake", 1.3);
+      this.retryLock = 0;
+      this.localStageState = {
+        warnedJump:false,
+        slideOn:false,
+        healReverse:false,
+        fakeSafeTriggered:false,
+        flipState:false,
+        flipTimer:0,
+        shadowLagArmed:false,
+        enemiesInvisible:false,
+        gravityDir:1,
+        inputTrip:0,
+        mapOffset:false,
+        cameraReverse:false,
+        idleTimer:0,
+        itemReverse:false,
+        goalSwapped:false,
+        noRepeatTextSeen:{},
+        safeShift2:0,
+        bossHpBar:100,
+        switchOrder:[],
+        switchNeed:[1,2,3],
+        routeBroken:this.retryCount>0,
+        failGoalShown:false,
+        layer:0,
+        roleSwap:false,
+        finalTruth:false,
+        finalTruthUsed:false,
+      };
+    },
+    resetStage(){
+      this.retryCount++;
+      this.loadStage(this.stageNum);
+    },
+    nextStage(){
+      if (this.stageNum >= 12){
+        this.running = false;
+        overlay.style.display = "flex";
+        document.getElementById("card").innerHTML = `
+          <h1>REVERSE FALL</h1>
+          <h2>最後だけ、疑わない。</h2>
+          <p>クリアです。</p>
+          <p>
+            このプロトタイプでは、<br>
+            「ジャンプボタンなし」「特殊で跳ぶ」「見た目を信用しない」を
+            1ファイルで実装しています。
+          </p>
+          <div class="startRow">
+            <button id="restartAll" class="bigBtn primary">最初から</button>
+            <button id="pickStage" class="bigBtn">Stage Select</button>
+          </div>
+        `;
+        document.getElementById("restartAll").onclick = () => {
+          ensureAudio();
+          overlay.style.display = "none";
+          document.location.reload();
+        };
+        document.getElementById("pickStage").onclick = () => {
+          ensureAudio();
+          const s = prompt("開始ステージを1-12で入力", "1");
+          const n = clamp(parseInt(s || "1",10) || 1, 1, 12);
+          overlay.style.display = "none";
+          game.start(n);
+        };
+      } else {
+        this.loadStage(this.stageNum + 1);
+      }
+    },
+    notice(text, cls="warn", dur=1){
+      centerNotice.textContent = text;
+      centerNotice.className = "";
+      centerNotice.id = "centerNotice";
+      centerNotice.classList.add("show");
+      if (cls) centerNotice.classList.add(cls);
+      clearTimeout(this.noticeTimer);
+      this.noticeTimer = setTimeout(() => centerNotice.classList.remove("show"), dur * 1000);
+    },
+    death(reason="TRY AGAIN"){
+      if (this.player.dead) return;
+      this.player.dead = true;
+      this.player.deathTimer = 0;
+      deathText.textContent = reason;
+      deathText.classList.add("show");
+      this.flash("#000000", 0.25);
+      SE.dead();
+      setTimeout(() => deathText.classList.remove("show"), 700);
+    },
+    flash(color="#ffffff", alpha=.2){
+      this.flashes.push({color,alpha,t:0});
+    },
+    float(x,y,text,color="#17313d"){
+      this.floatTexts.push({x,y,text,color,t:0});
+    }
+  };
+
+  function makePlayer(x,y){
+    return {
+      x,y,w:28,h:38,
+      vx:0,vy:0,
+      onGround:false,
+      hp:100,
+      maxHp:100,
+      life:3,
+      dead:false,
+      deathTimer:0,
+      facing:1,
+      speed:190,
+      dashMul:1.65,
+      friction:0.82,
+      gravity:1100,
+      coyote:0,
+      attackCd:0,
+      healCd:0,
+      specialCd:0,
+      freeze:0,
+      noAttackAir:false,
+      shadowLag:[],
+      invisibleDamageWindow:0,
+      state:"NORMAL",
+      jumpPossibleBySpecial:false,
+      underControlReverse:false,
+      layer:0,
+      lastSafeX:x,
+      lastSafeY:y,
+      idleMovement:0,
+    };
+  }
+
+  // =========================================================
+  // Main loop
+  // =========================================================
+  function loop(ts){
+    if (!game.running) return;
+    const dt = Math.min(1/30, (ts - game.last) / 1000);
+    game.last = ts;
+    game.dt = dt;
+    game.t += dt;
+
+    checkOrientationHint();
+    update(dt);
+    render();
+
+    requestAnimationFrame(loop);
+  }
+
+  function checkOrientationHint(){
+    const portrait = window.innerHeight > window.innerWidth;
+    rotateHint.style.display = portrait ? "flex" : "none";
+  }
+
+  // =========================================================
+  // Update
+  // =========================================================
+  function update(dt){
+    const g = game;
+    const p = g.player;
+    const w = g.world;
+    const meta = w.meta;
+
+    updateUI();
+    updateButtonsUsability();
+
+    if (p.dead){
+      p.deathTimer += dt;
+      p.vy += p.gravity * dt;
+      p.y += p.vy * dt;
+      if (p.deathTimer > 1.0){
+        p.life--;
+        if (p.life <= 0){
+          p.life = 3;
+          g.resetStage();
+        } else {
+          const oldLife = p.life;
+          const oldHp = p.hp;
+          g.loadStage(g.stageNum);
+          g.player.life = oldLife;
+          g.player.hp = 100;
+        }
+      }
+      return;
+    }
+
+    handleStageEvents(dt);
+    handlePlayerInput(dt);
+    applyPhysics(dt);
+    updateEnemies(dt);
+    updatePickups(dt);
+    updateParticles(dt);
+    updateCamera(dt);
+    checkGoal();
+    updateFlashes(dt);
+
+    p.attackCd = Math.max(0, p.attackCd - dt);
+    p.healCd = Math.max(0, p.healCd - dt);
+    p.specialCd = Math.max(0, p.specialCd - dt);
+    p.freeze = Math.max(0, p.freeze - dt);
+    p.invisibleDamageWindow = Math.max(0, p.invisibleDamageWindow - dt);
+
+    w.meta.time -= dt;
+    if (w.meta.time <= 0){
+      g.death("TOO LATE");
+    }
+  }
+
+  function updateUI(){
+    const p = game.player;
+    const meta = game.world.meta;
+    uiStage.textContent = `${game.stageNum} / 12`;
+    uiLife.textContent = String(p.life);
+    uiHpText.textContent = Math.round(p.hp);
+    uiHp.style.width = `${(p.hp / p.maxHp) * 100}%`;
+    uiTimer.textContent = meta.time.toFixed(1);
+    uiState.textContent = p.state;
+    uiWarn.textContent = meta.warning;
+  }
+
+  function updateButtonsUsability(){
+    const spec = game.world.meta.specialType;
+    btnSpecial.classList.toggle("dim", false);
+    btnAttack.classList.toggle("dim", false);
+    btnHeal.classList.toggle("dim", false);
+    btnDash.classList.toggle("dim", false);
+    btnSpecial.textContent = ({
+      ledgePop:"POP",
+      wallKickBurst:"BURST",
+      wireHop:"WIRE",
+      gravityFlip:"FLIP",
+      all:"SHIFT"
+    })[spec] || "SPECIAL";
+  }
+
+  function stageZoneActive(type){
+    const p = game.player;
+    return game.world.eventZones.some(z => z.type === type && p.x >= z.x && p.x <= z.x + z.w);
+  }
+
+  function handleStageEvents(dt){
+    const g = game, p = g.player, w = g.world, s = g.localStageState;
+
+    if (stageZoneActive("jumpFreezeTeach") && !s.warnedJump){
+      g.notice("NO JUMP", "warn", 1.1);
+      s.warnedJump = true;
+    }
+    if (stageZoneActive("reverseSlide")) s.slideOn = true;
+    if (stageZoneActive("healTimerZone")) s.healReverse = true;
+    if (stageZoneActive("cameraReverse")) s.cameraReverse = true;
+    if (!stageZoneActive("cameraReverse")) s.cameraReverse = false;
+    if (stageZoneActive("mapOffset")) s.mapOffset = true;
+    if (stageZoneActive("itemReverse")) s.itemReverse = true;
+    if (stageZoneActive("goalSwap")) s.goalSwapped = true;
+    if (stageZoneActive("safeShift2")) s.safeShift2 = Math.sin(game.t * 2.6) * 2;
+    else s.safeShift2 = 0;
+    if (stageZoneActive("all")){
+      s.roleSwap = p.x > 1800;
+      s.finalTruth = p.x > 3000;
+    }
+
+    if (stageZoneActive("flipPlatforms")){
+      s.flipTimer += dt;
+      if (s.flipTimer >= 1.6){
+        s.flipTimer = 0;
+        s.flipState = !s.flipState;
+        SE.switch();
+        g.notice("SHIFT", "fake", .45);
+      }
+    }
+
+    if (stageZoneActive("idleDamage")){
+      if (Math.abs(input.moveX) < .08 && !input.attack && !input.dash && !input.heal && !input.special){
+        s.idleTimer += dt;
+        if (s.idleTimer > 2){
+          damagePlayer(8, "動かないと削られる");
+          s.idleTimer = 0;
+        }
+      } else {
+        s.idleTimer = 0;
+      }
+    }
+
+    if (stageZoneActive("hpSpeed")){
+      if (p.hp <= 75){
+        p.speed = 220 + (75 - p.hp) * 2.4;
+        p.state = "FAST";
+      } else {
+        p.speed = 190;
+      }
+    } else {
+      p.speed = 190;
+    }
+
+    if (stageZoneActive("controlSwap")){
+      p.underControlReverse = true;
+      p.state = "REVERSED";
+    } else {
+      p.underControlReverse = false;
+      if (p.state === "REVERSED") p.state = "NORMAL";
+    }
+  }
+
+  function handlePlayerInput(dt){
+    const g = game, p = g.player, s = g.localStageState;
+    if (p.freeze > 0) return;
+
+    let mx = input.moveX;
+    if (p.underControlReverse){
+      mx = -mx;
+    }
+
+    // Stage 6 camera-reverse zone affects feel, not actual left-right truth entirely
+    if (s.cameraReverse){
+      p.state = "VIEW SHIFT";
+    } else if (!p.underControlReverse && p.state === "VIEW SHIFT"){
+      p.state = "NORMAL";
+    }
+
+    // Input delay gimmick: every third strong action delayed
+    let dashPressed = input.dash;
+    let attackPressed = input.attack;
+    let healPressed = input.heal;
+    let specialPressed = input.special;
+
+    if (stageZoneActive("inputDelay3")){
+      const anyStrong = dashPressed || attackPressed || healPressed || specialPressed;
+      if (anyStrong && !g._strongLatched){
+        g._strongLatched = true;
+        s.inputTrip++;
+        if (s.inputTrip % 3 === 0){
+          p.freeze = 0.12;
+          g.notice("LATE", "warn", .3);
+        }
+      }
+      if (!anyStrong) g._strongLatched = false;
+    }
+
+    // Horizontal
+    const speed = dashPressed ? p.speed * p.dashMul : p.speed;
+    let accel = p.onGround ? 1300 : 900;
+    p.vx += mx * accel * dt;
+    if (Math.abs(mx) < .05) p.vx *= p.onGround ? 0.82 : 0.96;
+    p.vx = clamp(p.vx, -speed, speed);
+    if (Math.abs(mx) > .05) p.facing = Math.sign(mx);
+
+    if (dashPressed && p.onGround && Math.random() < .14) SE.dash();
+
+    if (attackPressed && p.attackCd <= 0){
+      doAttack();
+      p.attackCd = 0.22;
+    }
+
+    if (healPressed && p.healCd <= 0){
+      doHeal();
+      p.healCd = 0.45;
+    }
+
+    if (specialPressed && p.specialCd <= 0){
+      doSpecial();
+      p.specialCd = 0.35;
+    }
+
+    // Fake jump trap: no jump button exists, but if user tries upward on Stage 1 first tutorial zone
+    if (game.stageNum === 1 && stageZoneActive("jumpFreezeTeach") && input.moveY < -0.7 && !g.localStageState.jumpFreezeDone){
+      g.localStageState.jumpFreezeDone = true;
+      p.freeze = 1.0;
+      p.vx = 0;
+      g.notice("今ではない", "danger", 0.9);
+      zoomPunch(0.18);
+      SE.warn();
+    }
+  }
+
+  function doAttack(){
+    const g = game, p = g.player;
+    if (stageZoneActive("airNoAttack") && !p.onGround){
+      g.notice("NO HIT", "fake", .4);
+      SE.fake();
+      return;
+    }
+
+    if (stageZoneActive("attackDeleteTile")){
+      for (const plat of g.world.platforms){
+        if (!plat.broken && plat.type === "breakOnAttack" && Math.abs((plat.x + plat.w/2) - p.x) < 160){
+          plat.broken = true;
+          particleBurst(plat.x + plat.w/2, plat.y + 10, "#8d62ff", 12);
+          g.notice("足場が消えた", "fake", .6);
+          break;
+        }
+      }
+    }
+
+    SE.attack();
+    particleBurst(p.x + p.facing * 22, p.y + 18, "#ffffff", 6);
+
+    for (const e of g.world.enemies){
+      if (e.dead || !e.visible) continue;
+      const range = 56;
+      if (Math.abs((e.x + e.w/2) - (p.x + p.facing * 26)) < range && Math.abs((e.y + e.h/2) - (p.y + 18)) < 42){
+        if (e.type === "hpBarBoss"){
+          g.localStageState.bossHpBar -= 25;
+          g.float(e.x, e.y - 10, "BAR HIT", "#eb5757");
+          if (g.localStageState.bossHpBar <= 0){
+            e.dead = true;
+            particleBurst(e.x,e.y,"#ffffff",24);
+            SE.clear();
+          }
+        } else {
+          e.dead = true;
+          particleBurst(e.x,e.y,"#ffffff",12);
+        }
+
+        if (stageZoneActive("enemyInvisible")){
+          for (const e2 of g.world.enemies){
+            if (!e2.dead){
+              e2.visible = false;
+              e2.alpha = 0.15;
+            }
+          }
+          g.notice("透明化", "fake", .55);
+        }
+      }
+    }
+  }
+
+  function doHeal(){
+    const g = game, p = g.player, s = g.localStageState;
+
+    if (game.stageNum === 1 && s.healReverse && p.hp <= 50){
+      g.world.meta.time += 8;
+      g.notice("TIME +8", "warn", .8);
+      SE.warn();
+      return;
+    }
+
+    if (stageZoneActive("itemReverse") && s.itemReverse){
+      p.hp -= 12;
+      g.notice("HEAL? NO", "fake", .7);
+      SE.fake();
+      if (p.hp <= 0) g.death("回復のつもりだった");
+      return;
+    }
+
+    const prev = p.hp;
+    p.hp = clamp(p.hp + 22, 0, p.maxHp);
+    if (p.hp > prev){
+      g.notice("HEAL", "safe", .45);
+      SE.heal();
+      particleBurst(p.x,p.y,"#7ad9c6",10);
+    }
+  }
+
+  function doSpecial(){
+    const g = game, p = g.player, spec = g.world.meta.specialType, s = g.localStageState;
+    SE.special();
+
+    if (spec === "ledgePop"){
+      // Small vertical burst near ledges or slopes
+      if (p.onGround || nearWallOrLedge()){
+        p.vy = -420;
+        p.onGround = false;
+        g.notice("POP", "safe", .35);
+        particleBurst(p.x,p.y+30,"#2f80ed",10);
+      }
+      return;
+    }
+
+    if (spec === "wallKickBurst"){
+      if (nearWall()){
+        p.vy = -460;
+        p.vx = -p.facing * 230;
+        p.onGround = false;
+        g.notice("BURST", "safe", .35);
+        particleBurst(p.x,p.y+20,"#2f80ed",12);
+      } else if (stageZoneActive("wallClimbTrap")){
+        // brief fake cling
+        p.vy = -240;
+      }
+      return;
+    }
+
+    if (spec === "wireHop"){
+      const targetX = p.x + p.facing * 170;
+      const offset = stageZoneActive("wireOffset") ? 20 : 0;
+      p.x += p.facing * (150 + offset);
+      p.vy = -320;
+      p.onGround = false;
+      g.notice("WIRE", stageZoneActive("wireOffset") ? "fake" : "safe", .4);
+      particleBurst(targetX,p.y-10,"#2f80ed",14);
+      return;
+    }
+
+    if (spec === "gravityFlip"){
+      if (stageZoneActive("randGravity")){
+        const dir = Math.random() < .5 ? -1 : 1;
+        s.gravityDir = dir;
+      } else {
+        s.gravityDir *= -1;
+      }
+      p.gravity = 1100 * s.gravityDir;
+      p.vy = -p.gravity * 0.12 * Math.sign(p.gravity);
+      g.notice("SHIFT GRAVITY", s.gravityDir < 0 ? "fake" : "warn", .6);
+      particleBurst(p.x,p.y,"#8d62ff",16);
+      return;
+    }
+
+    if (spec === "all"){
+      s.layer = (s.layer + 1) % 3;
+      p.layer = s.layer;
+      if (s.finalTruth){
+        s.finalTruthUsed = true;
+      }
+      g.notice(`LAYER ${s.layer + 1}`, "fake", .45);
+      particleBurst(p.x,p.y,"#8d62ff",16);
+      return;
+    }
+  }
+
+  function nearWall(){
+    const p = game.player;
+    for (const plat of game.world.platforms){
+      if (plat.broken) continue;
+      if (aabb(p.x-4,p.y,p.w+8,p.h,plat.x,plat.y,plat.w,plat.h)){
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function nearWallOrLedge(){
+    const p = game.player;
+    if (nearWall()) return true;
+    return !solidAt(p.x + p.facing*22, p.y + p.h + 4) && solidAt(p.x, p.y + p.h + 4);
+  }
+
+  function applyPhysics(dt){
+    const g = game, p = g.player, w = g.world, s = g.localStageState;
+
+    p.vy += p.gravity * dt;
+
+    if (game.stageNum === 1 && stageZoneActive("reverseSlide") && onSpecificPlat("slipReverse")){
+      p.vx += 220 * dt;
+    }
+
+    const nextX = p.x + p.vx * dt;
+    resolveMoveX(nextX);
+
+    const nextY = p.y + p.vy * dt;
+    resolveMoveY(nextY);
+
+    if (p.onGround){
+      p.lastSafeX = p.x;
+      p.lastSafeY = p.y;
+    }
+
+    // Bounds
+    p.x = clamp(p.x, 0, w.w - p.w);
+
+    // Ground death
+    if (p.y > w.h + 120){
+      g.death(randomDeathHint());
+    }
+
+    // Hazards
+    for (const hz of w.hazards){
+      if (aabb(p.x,p.y,p.w,p.h,hz.x,hz.y,hz.w,hz.h)){
+        if (hz.type === "fake"){
+          // show but not kill unless Stage-specific
+          if (game.stageNum >= 10){
+            damagePlayer(15, "見せかけではなかった");
+          }
+        } else {
+          g.death(randomDeathHint());
+        }
+      }
+    }
+
+    // Platform gimmicks
+    for (const plat of w.platforms){
+      if (plat.broken) continue;
+
+      if (plat.type === "fakeSafe" && stageZoneActive("fakeSafeStart")){
+        if (aabb(p.x,p.y,p.w,p.h,plat.x,plat.y,plat.w,plat.h) && Math.abs(p.vx) < 8){
+          plat.y += 120 * dt;
+          if (plat.y > 650) g.death("安全地帯だと思った");
+        }
+      }
+
+      if (plat.type === "fragile" && aabb(p.x,p.y,p.w,p.h,plat.x,plat.y-2,plat.w,plat.h+4)){
+        plat._stand = (plat._stand || 0) + dt;
+        if (plat._stand > 2){
+          plat.broken = true;
+          particleBurst(plat.x + plat.w/2, plat.y, "#eb5757", 12);
+          g.notice("崩落", "danger", .6);
+        }
+      }
+
+      if (plat.type === "doorGhost" && stageZoneActive("doorFade")){
+        const d = Math.abs((plat.x + plat.w/2) - p.x);
+        plat.alpha = d < 120 ? clamp((d - 30) / 90, 0, 1) : 1;
+        if (plat.alpha < 0.15) plat.ghost = true;
+        else plat.ghost = false;
+      } else {
+        plat.alpha = 1;
+        plat.ghost = false;
+      }
+
+      if (plat.type === "healFloor" && stageZoneActive("healFloorTeeth") && aabb(p.x,p.y,p.w,p.h,plat.x,plat.y,plat.w,plat.h)){
+        g.death("床が牙をむいた");
+      }
+    }
+  }
+
+  function resolveMoveX(nx){
+    const p = game.player;
+    p.x = nx;
+    for (const plat of game.world.platforms){
+      if (plat.broken || plat.ghost) continue;
+      if (!plat.solid) continue;
+      if (plat.layer !== undefined && game.stageNum === 12 && plat.layer !== game.localStageState.layer) continue;
+      if (aabb(p.x,p.y,p.w,p.h,plat.x,plat.y,plat.w,plat.h)){
+        if (p.vx > 0) p.x = plat.x - p.w;
+        if (p.vx < 0) p.x = plat.x + plat.w;
+        p.vx = 0;
+
+        if (plat.type === "flipWall" && stageZoneActive("wallFlip")){
+          p.gravity *= -1;
+          p.vy = -220 * Math.sign(p.gravity);
+          game.notice("UP/DOWN SHIFT", "fake", .5);
+        }
+      }
+    }
+  }
+
+  function resolveMoveY(ny){
+    const p = game.player;
+    p.onGround = false;
+    p.y = ny;
+    for (const plat of game.world.platforms){
+      if (plat.broken || plat.ghost) continue;
+      if (!plat.solid) continue;
+      if (plat.layer !== undefined && game.stageNum === 12 && plat.layer !== game.localStageState.layer) continue;
+
+      let effectiveX = plat.x;
+      if (plat.type === "microSafe") effectiveX += game.localStageState.safeShift2;
+
+      if (aabb(p.x,p.y,p.w,p.h,effectiveX,plat.y,plat.w,plat.h)){
+        if (p.vy > 0){
+          p.y = plat.y - p.h;
+          p.vy = 0;
+          p.onGround = true;
+        } else if (p.vy < 0){
+          p.y = plat.y + plat.h;
+          p.vy = 0;
+        }
+
+        if (plat.type === "flip" && game.localStageState.flipState){
+          game.death("反転の直前だった");
+        }
+
+        if (plat.type === "shadowBad" && stageZoneActive("shadowFall")){
+          game.death("影の上は床ではない");
+        }
+
+        if (plat.type === "goalFakePlatform" && game.localStageState.goalSwapped){
+          game.death("ゴールは別だった");
+        }
+      }
+    }
+  }
+
+  function updateEnemies(dt){
+    const g = game, p = g.player, w = g.world;
+
+    for (const e of w.enemies){
+      if (e.dead) continue;
+      e.t += dt;
+
+      if (e.type === "walker" || e.type === "mimic" || e.type === "underShot" || e.type === "hpBarBoss"){
+        e.x += Math.sin(e.t * 1.6 + e.x * 0.01) * 24 * dt;
+      }
+
+      if (e.type === "bomb"){
+        if (Math.abs(e.x - p.x) < 60){
+          e.explode = true;
+          e.x += 0;
+          e.t += dt;
+          if ((e._blink = (e._blink || 0) + dt) > 0.35){
+            game.notice("近づくな", "danger", .3);
+            e._blink = 0;
+          }
+          if (Math.abs(e.x - p.x) < 38 && Math.abs(e.y - p.y) < 48){
+            game.death("近づいた瞬間に終わる");
+          }
+        }
+      }
+
+      if (e.type === "mimic" && stageZoneActive("enemyMimic")){
+        e.x += input.moveX * 90 * dt;
+      }
+
+      if (e.type === "underShot" && stageZoneActive("underAttack")){
+        if (Math.sin(e.t * 2.5) > 0.98 && Math.abs(e.x - p.x) < 120){
+          if (Math.abs((e.x + 20) - p.x) < 40){
+            damagePlayer(12, "背後から衝撃");
+          }
+        }
+      }
+
+      if (aabb(p.x,p.y,p.w,p.h,e.x,e.y,e.w,e.h) && e.visible !== false){
+        damagePlayer(20, randomDeathHint(), true);
+      }
+    }
+
+    if (stageZoneActive("avoidSpawn")){
+      if ((g._avoidTimer = (g._avoidTimer || 0) + dt) > 3.0){
+        g._avoidTimer = 0;
+        addBasicEnemy(w, p.x + 220, 578, "walker");
+        game.notice("増援", "danger", .4);
+      }
+    }
+  }
+
+  function updatePickups(dt){
+    const g = game, p = g.player, w = g.world;
+    for (const it of w.pickups){
+      if (it.taken) continue;
+      it.t += dt;
+      if (aabb(p.x,p.y,p.w,p.h,it.x,it.y,it.w,it.h)){
+        it.taken = true;
+        if (stageZoneActive("healShiftEnemy")){
+          for (const e of w.enemies){
+            e.x += (e.x < p.x ? 80 : -80);
+          }
+          g.notice("配置変化", "fake", .6);
+        } else if (stageZoneActive("itemReverse")){
+          p.hp -= 14;
+          g.notice("POISON", "fake", .7);
+          SE.fake();
+          if (p.hp <= 0) g.death("回復は毒だった");
+        } else {
+          p.hp = clamp(p.hp + 18, 0, p.maxHp);
+          SE.heal();
+          particleBurst(it.x, it.y, "#7ad9c6", 12);
+        }
+      }
+    }
+  }
+
+  function updateParticles(dt){
+    for (const arr of [game.particles, game.floatTexts]){
+      for (let i = arr.length - 1; i >= 0; i--){
+        const p = arr[i];
+        p.t += dt;
+        if (p.vx !== undefined){
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 400 * dt;
+        } else {
+          p.y -= 18 * dt;
+        }
+        if (p.t > (p.life || 0.6)) arr.splice(i,1);
+      }
+    }
+  }
+
+  function updateCamera(dt){
+    const p = game.player;
+    let target = p.x - 340;
+    if (game.localStageState.cameraReverse) target = p.x - 500;
+    game.camX = lerp(game.camX, clamp(target, 0, game.world.w - canvas.width), 0.08);
+  }
+
+  function updateFlashes(dt){
+    for (let i = game.flashes.length - 1; i >= 0; i--){
+      const f = game.flashes[i];
+      f.t += dt * 2.6;
+      f.alpha *= 0.92;
+      if (f.alpha < 0.01) game.flashes.splice(i,1);
+    }
+  }
+
+  function checkGoal(){
+    const g = game, p = g.player, goal = g.world.goal;
+    let gx = goal.x, gy = goal.y;
+    if (stageZoneActive("goalSwap")) gx = goal.x - 300;
+
+    if (aabb(p.x,p.y,p
